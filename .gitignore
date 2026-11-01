@@ -1,0 +1,21 @@
+# Datos crudos
+dataset/
+dataset.zip
+
+# Entorno
+env/
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Sistema / editores
+.DS_Store
+.idea/
+.vscode/
+
+# Artefactos de experimentos
+runs/
+*.log

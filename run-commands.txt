@@ -1,0 +1,9 @@
+1. Cámara nativa de la laptop:
+python src/main.py --camera webcam --classifier models/apple_classifier.pt
+
+2. Cámara USB externa:
+python src/main.py --camera usb --classifier models/apple_classifier.pt
+Si no abre, prueba el otro índice (--camera-index 0 o 1) y revisa qué cámaras tienes con ls /dev/video*.
+
+3. Video de tu disco (tu caso por ahora, sin cinta terminada):
+python src/main.py --camera file --path /ruta/completa/de/tu_video.mp4 --classifier models/apple_classifier.pt
