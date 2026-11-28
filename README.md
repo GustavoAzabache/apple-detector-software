@@ -21,8 +21,14 @@ pip install -r requirements.txt
 ```
 
 ```bash
-# Entrenar clasificador (genera models/apple_classifier.pt)
+# Entrenar el modelo propio desde cero (default: --arch custom, HSV 128x128)
+# Genera models/apple_classifier.pt, _config.json, _metrics.json, _report.md, _history.csv, _curves.png y _confusion_matrix.png
 python src/classification/train.py
+
+# Baselines con transfer learning (ImageNet) para comparación
+python src/classification/train.py --arch mobilenet --out models/runs/mobilenet.pt
+python src/classification/train.py --arch resnet18 --out models/runs/resnet18.pt
+python src/classification/train.py --arch efficientnet --out models/runs/efficientnet.pt
 ```
 
 ```bash

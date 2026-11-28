@@ -1,0 +1,164 @@
+BITÁCORA DE EXPERIMENTOS — Bloques B a E
+=========================================
+Modelo de clasificación fresh/rotten (aporte académico)
+Estado: [ ] pendiente | [x] hecho
+
+Convención: cada corrida usa --out models/runs/<nombre>.pt para que los
+artefactos (<nombre>_metrics.json, <nombre>_report.md, <nombre>_history.csv,
+<nombre>_curves.png, <nombre>_confusion_matrix.png) no se pisen entre sí.
+Los resultados se anotan en la tabla final (ver sección "TABLA MAESTRA").
+Todos los comandos se ejecutan desde la raíz del proyecto con el venv activado.
+
+Nota general de reproducibilidad: train.py AHORA tiene `--seed` (default 42) con
+determinismo completo (torch/np/random + DataLoader generator/worker_init_fn),
+verificado bit a bit con dos corridas idénticas (pesos tensor a tensor iguales).
+La corrida custom_ep30 se hizo ANTES de este cambio (sin semilla); repetirla con
+semilla cuando se necesite. Para varianza, repetir con --seed 43/44 y reportar
+media ± desviación (V-9).
+
+
+----------------------------------------------------------------
+B. HIPERPARÁMETROS
+----------------------------------------------------------------
+
+Modelo principal: `--arch custom` (default) = CustomCNN propia desde cero,
+entrada HSV 128x128. Baselines con transfer learning: --arch mobilenet/resnet18/efficientnet.
+
+B1. Barrido de épocas del MODELO PROPIO — ¿cuándo deja de mejorar?
+    (desde cero necesita más épocas que transfer learning: empezar en 20-40)
+    [x] python src/classification/train.py --epochs 30 --out models/runs/custom_ep30.pt
+        → HECHO 2026-11-19: test_acc 99.83%, val pico 1.0000 (ep.25), 32 min CPU,
+          supera 0.99 val_acc en ep.15 → convergencia temprana, sin sobreajuste.
+    [ ] python src/classification/train.py --epochs 20 --out models/runs/custom_ep20.pt
+    [ ] python src/classification/train.py --epochs 40 --out models/runs/custom_ep40.pt
+    Qué anotar: test_acc, época pico de val_acc, curvas (_curves.png),
+    tiempo total por corrida. Con _history.csv grafica acc vs épocas.
+
+B2. Barrido de learning rate (sobre la mejor configuración de B1)
+    [ ] python src/classification/train.py --lr 3e-4 --out models/runs/lr3e4.pt
+    [ ] python src/classification/train.py --lr 1e-3 --out models/runs/lr1e3.pt   (baseline)
+    [ ] python src/classification/train.py --lr 3e-3 --out models/runs/lr3e3.pt
+    Qué anotar: test_acc, estabilidad de val_acc entre épocas.
+
+B3. Barrido de batch
+    [ ] python src/classification/train.py --batch 32 --out models/runs/b32.pt   (baseline)
+    [ ] python src/classification/train.py --batch 64 --out models/runs/b64.pt
+    Qué anotar: test_acc, tiempo por época (de _history.csv columna tiempo_s).
+
+B4. COMPARACIÓN MODELO PROPIO vs TRANSFER LEARNING (la tabla estrella)
+    [ ] python src/classification/train.py --arch custom     --out models/runs/custom.pt       ← tu modelo (default)
+    [ ] python src/classification/train.py --arch mobilenet   --out models/runs/mobilenet.pt    ← baseline
+    [ ] python src/classification/train.py --arch resnet18    --out models/runs/resnet18.pt
+    [ ] python src/classification/train.py --arch efficientnet --out models/runs/efficientnet.pt
+    Qué anotar: test_acc, F1 macro, matriz, #parámetros (custom=3.304.898,
+    mobilenet=1.519.906), tamaño del .pt, latencia (D1), tiempo de entrenamiento.
+    Relato: "modelo propio sin preentrenamiento alcanzó X% vs baseline Y% (transfer learning ImageNet)".
+    NOTA: correr B1 antes para que custom no entre con 10 épocas (subentrenado).
+
+B5. Ablación de aumentación (T-6) — REQUIERE CÓDIGO: añadir flag --no-augment
+    a train.py que use solo Resize+ToTensor+Normalize en train.
+    [ ] pendiente de implementar --no-augment
+    [ ] python src/classification/train.py --no-augment --out models/runs/noaug.pt
+    Qué anotar: delta de test_acc vs baseline (con augment).
+
+B6. Pesos de clase (T-7) — REQUIERE CÓDIGO: añadir flag --no-class-weights.
+    [ ] pendiente de implementar --no-class-weights
+    [ ] python src/classification/train.py --no-class-weights --out models/runs/noweights.pt
+    Qué anotar: F1 macro y balanced accuracy vs baseline (con pesos).
+
+B7. Varianza entre corridas / semillas (V-9) — --seed YA existe (default 42)
+    [ ] 3 corridas idénticas de la baseline (con --seed):
+        --seed 42 / --seed 43 / --seed 44 → models/runs/seed42.pt, seed43.pt, seed44.pt
+    Qué anotar: media ± desviación de test_acc. Sin esto, las diferencias de
+    B1-B6 podrían ser ruido y no señales.
+
+
+----------------------------------------------------------------
+C. CONFIANZA Y CALIBRACIÓN
+----------------------------------------------------------------
+Todos requieren un script nuevo src/classification/evaluate.py que cargue un
+checkpoint (.pt) y recorra el Test SIN reentrenar. Pendiente de implementar.
+Diseño sugerido: evaluate.py --model models/apple_classifier.pt [--out models/runs/eval.json]
+
+C1. [ ] pendiente: evaluate.py (base de todo el bloque C)
+C2. [ ] Diagrama de confiabilidad + ECE (V-6): bins de confianza vs precisión
+        real. Salida: reliability.png + ece en metrics.
+C3. [ ] Barrido de umbral / operating point (V-7): para umbrales 0.5..0.95,
+        precision/recall/F1 de rotten. Salida: tabla threshold.csv.
+        Pregunta a responder: ¿qué umbral maximiza el recall de podridas
+        manteniendo falsas alarmas aceptables?
+C4. [ ] ROC-AUC y PR-AUC por clase.
+C5. [ ] Histograma de confianza aciertos vs errores (caso extremo: error con
+        conf 0.9994).
+C6. [ ] Análisis de errores por tipo de transformación del Test
+        (saltandpepper, rotación 60-75°, translation...) — ya medido a mano,
+        falta automatizarlo → errors_by_transform.csv.
+
+
+----------------------------------------------------------------
+D. EFICIENCIA (N-1, N-2, V-8)
+----------------------------------------------------------------
+
+D1. [ ] Latencia por imagen: media, mediana, p95 en CPU para cada arquitectura
+        (mobilenet/resnet18/efficientnet). Script sugerido dentro de evaluate.py
+        con time.perf_counter sobre N=100 inferencias tras calentar.
+D2. [ ] Nº de parámetros totales y % entrenable por arquitectura
+        (sum(p.numel() for p in model.parameters())).
+D3. [ ] Tamaño de artefactos: .pt y .onnx por arquitectura (ls -la / du -h).
+D4. [ ] Throughput teórico: 1000/latencia_ms → imágenes/s → manzanas/minuto.
+D5. [ ] Comparar con latencia medida del clasificador en el sistema completo
+        (14.4 ms media / 13.2 ms mediana ya MEDIDO) y con el FPS total del
+        pipeline YOLO+ByteTrack+clasificador (S-4, requiere instrumentar main.py).
+
+
+----------------------------------------------------------------
+E. DATASET
+----------------------------------------------------------------
+
+E1. [x] Composición, split 80/20 y balance — ver
+        docs/analisis_dataset_matriz_confusion.md
+E2. [ ] Resoluciones, formatos y modos del dataset:
+        python src/inspect_dataset.py
+        Qué anotar: resolución mín/máx, más frecuentes, imágenes inválidas.
+E3. [ ] Auditoría de fuga train/test (F-1..F-3): overlap por nombre, md5,
+        agrupamiento A/B/C y accuracy por grupo. Ya medido manualmente
+        (783 nombres, 75 idénticas, 100% variantes), falta automatizarlo →
+        script src/classification/audit_split.py.
+E4. [ ] GROUP SPLIT por identidad de manzana (F-4) — CRÍTICO: agrupar todas
+        las variantes de una misma manzana en un solo lado (train o test),
+        estratificado por clase, reentrenar y reevaluar → número honesto de
+        generalización. Requiere resolver F-5 (identidad de archivos a_rXXX).
+E5. [ ] Reporte comparativo F-6: "split estándar 99.04% vs group split X%".
+
+
+----------------------------------------------------------------
+TABLA MAESTRA (Rellenar al ejecutar — tu D-3)
+----------------------------------------------------------------
+Archivo: models/runs/tabla_resultados.csv (sugerido; uno por corrida →
+agregar manual o con script)
+
+corrida,arch,epochs,lr,batch,augment,class_weights,seed,test_acc,f1_macro,acc_balanced,val_acc,latencia_ms,tamano_pt,params
+custom,(modelo propio HSV128 desde cero),?,?,?,si,si,?,?,?,?,?,,,3304898
+mobilenet,(baseline transfer learning),10,1e-3,32,si,si,?,0.9904,0.9903,0.9913,?,14.4,6.2MB,1519906
+custom_ep20,custom,20,?,?,?,?,?,?,,,,,
+custom_ep30,custom,30,?,?,?,?,?,?,,,,,
+custom_ep40,custom,40,?,?,?,?,?,?,,,,,
+lr3e4,...
+lr3e3,...
+b64,...
+resnet18,...
+efficientnet,...
+
+
+----------------------------------------------------------------
+ORDEN DE EJECUCIÓN SUGERIDO
+----------------------------------------------------------------
+1. B1 (épocas del modelo propio) — CRÍTICO primero: con 10 épocas default
+   el custom queda subentrenado (smoke test: 85.55% y curva ascendente).
+2. B4 (modelo propio vs baselines) — la tabla estrella de la tesis.
+3. B2/B3 (lr, batch) — mismos comandos, mismos artefactos.
+4. D1-D4 (eficiencia) — parámetros, latencia, tamaño, throughput.
+5. C1 (evaluate.py) → desbloquea todo el bloque C.
+6. B5/B6 (flags de train.py) → ablationes.
+7. E3/E4 (fuga y group split) → el número defendible de la tesis.
+8. B7 (semillas, --seed ya disponible) → cierra la solidez estadística.

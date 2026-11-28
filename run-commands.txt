@@ -1,3 +1,9 @@
+0. Entrenar el clasificador:
+   Default = modelo PROPIO desde cero (--arch custom, HSV 128x128).
+   Genera models/apple_classifier.pt + _config.json (sync train/inferencia) + _metrics.json, _report.md, _history.csv, _curves.png, _confusion_matrix.png.
+   Baselines transfer learning: --arch mobilenet|resnet18|efficientnet (ideal con --out models/runs/<nombre>.pt)
+python src/classification/train.py
+
 1. Cámara nativa de la laptop:
 python src/main.py --camera webcam --classifier models/apple_classifier.pt
 

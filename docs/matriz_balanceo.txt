@@ -1,0 +1,65 @@
+1. Balanceo del dataset
+-----------------------
+
+El dataset tiene 7.451 imágenes en total (5.672 de Train + 1.779 de Test), repartidas en dos clases:
+
+  - fresh (fresca):  3.215 imágenes -> 43,1 %
+  - rotten (podrida): 4.236 imágenes -> 56,9 %
+
+Razón de desbalance: 1 : 1,32 (por cada 1 fresca hay 1,32 podridas). Se trata de un dataset
+razonablemente balanceado: ninguna clase es mayoría abrumadora, así que no se requieren técnicas
+agresivas de remuestreo. Aun así, el entrenamiento usa pesos de clase en la pérdida
+(CrossEntropyLoss con weights [1,170 / 0,873]) para compensar levemente la mayor cantidad de
+podridas.
+
+Reparto por conjunto:
+
+  - Train (4.537): fresh 2.424 / rotten 3.248
+  - Val   (1.135): fresh  791 / rotten  988   (subconjunto del Train, 80/20 estratificado)
+  - Test  (1.779): fresh  791 / rotten  988   (holdout, no se toca durante el ajuste)
+
+Línea base de referencia (dataset de Test): predecir siempre "rotten" daría 55,54 % de accuracy.
+Cualquier resultado por encima de ese valor ya demuestra aprendizaje real.
+
+
+2. Resultado matriz confusión durante el entrenamiento (hiperparámetros)
+------------------------------------------------------------------------
+
+Corrida: 30 épocas desde cero (CustomCNN), checkpoint models/runs/custom_ep30.pt
+Fecha: 2026-11-19. Semilla: aún no fija en esta corrida (el flag --seed se agregó después).
+
+Hiperparámetros de la corrida:
+  - Épocas: 30
+  - Optimizador: Adam, lr inicial 1e-3
+  - Scheduler: ReduceLROnPlateau (paciencia 2, factor 0,5) -> lr bajó a 5e-4 / 2,5e-4 / 1,25e-4
+  - Batch: 32
+  - Loss: CrossEntropyLoss con class weights [1,170 / 0,873]
+  - Entrada: HSV 128x128, escala [0,1], sin normalización ImageNet
+  - Aumentación (solo train): flip horizontal 0,5, rotación ±15°, ColorJitter 0,2
+  - División: 80/20 estratificado sobre Train (4.537 train / 1.135 val) + Test holdout 1.779
+  - Dispositivo: CPU (32 min de entrenamiento total)
+
+Matriz de confusión en Test (1.779 imágenes; filas = real, columnas = predicho;
+clase positiva = rotten):
+
+                      Predijo fresh    Predijo rotten
+  Era fresh                 790 (TN)          1 (FP)
+  Era rotten                  2 (FN)        986 (TP)
+
+Interpretación:
+  - Accuracy en Test: 99,83 % (1.776 de 1.779 imágenes correctas); solo 3 errores.
+  - TN = 790: frescas correctamente clasificadas como frescas.
+  - FP = 1: una fresca fue rechazada por error (se descartó producto en buen estado).
+  - FN = 2: dos podridas pasaron como frescas (el error que más conviene vigilar en una
+    cinta de inspección, porque es el que deja pasar producto dañado).
+  - TP = 986: podridas correctamente detectadas.
+  - Las 2 direcciones de error son casi simétricas y mínimas: 1 fresca rechazada frente a
+    2 podridas que pasaron; no hay sesgo hacia una clase.
+  - Por clase: fresh precision 0,9975 / recall 0,9987 / F1 0,9981;
+    rotten precision 0,9990 / recall 0,9980 / F1 0,9985.
+  - La línea base del dataset era 55,54 %: el modelo la supera en 44,3 puntos.
+  - Brecha val->test de 0,17 puntos (1,0000 -> 0,9983): sin sobreajuste visible.
+  - Contexto: este Test comparte identidad de manzana con Train (fuga declarada), así que
+    el 99,83 % mide robustez a transformaciones, no generalización a manzanas nuevas.
+
+Fuente de los datos: models/runs/custom_ep30_metrics.json y custom_ep30_report.md.
