@@ -1,5 +1,6 @@
 import json
 import sys
+import warnings
 from pathlib import Path
 from typing import Tuple
 
@@ -22,8 +23,8 @@ class AppleClassifier:
     Clasificador fresh/rotten con modelo entrenado — ÚNICO clasificador funcional.
 
     - Carga obligatoria: sin checkpoint el sistema no arranca (error claro, sin fallbacks).
-    - Checkpoint esperado: modelo completo guardado con torch.save(model)
-      (ver src/classification/train.py).
+    - Nuevos checkpoints: state_dict + configuración verificada.
+    - Compatibilidad con modelos completos históricos de fuentes confiables.
     """
 
     CLASSES = ["fresh", "rotten"]
@@ -44,23 +45,41 @@ class AppleClassifier:
 
     def _load_model(self, path: str):
         import torch
+        import pickle
+        from architectures import CustomCNN, build_transform, validate_config
+        from experiment import load_checkpoint
         from torchvision import transforms
 
-        # Intenta cargar checkpoint (se asume modelo completo guardado con torch.save(model))
+        # New checkpoints use weights_only=True; only historical full modules need pickle.
         try:
+            ckpt = torch.load(path, map_location=self.device, weights_only=True)
+        except pickle.UnpicklingError:
+            warnings.warn("Checkpoint histórico completo: cargar solo archivos de confianza", UserWarning)
             ckpt = torch.load(path, map_location=self.device, weights_only=False)
-        except TypeError:
-            ckpt = torch.load(path, map_location=self.device)
-
-        if isinstance(ckpt, dict) and "state_dict" in ckpt:
-            raise ValueError(
-                f"Checkpoint {path} contiene 'state_dict' sin arquitectura; no se puede reconstruir. "
-                "Guarda el modelo completo con torch.save(model, path) — ver train.py."
-            )
-
-        self._model = ckpt
+        if isinstance(ckpt, dict):
+            self._model, self.config, _ = load_checkpoint(path, self.device)
+            inner = build_transform(self.config, train=False)
+            self._transform = transforms.Compose([transforms.ToPILImage(), inner])
+        else:
+            if not isinstance(ckpt, torch.nn.Module):
+                raise ValueError("Checkpoint no reconocido")
+            self._model = ckpt.to(self.device)
+            sidecar = Path(path).with_name(Path(path).stem + "_config.json")
+            if not sidecar.exists() and (isinstance(ckpt, CustomCNN) or ckpt.__class__.__name__ == "CustomCNN"):
+                raise ValueError("CustomCNN histórico sin configuración: no se puede inferir RGB/HSV de los pesos")
+            if sidecar.exists():
+                self.config = json.loads(sidecar.read_text(encoding="utf-8"))
+                validate_config(self.config)
+            else:
+                warnings.warn("Modelo histórico sin sidecar: RGB224 ImageNet no verificado", UserWarning)
+                self.config = {"input_size": 224, "color": "rgb", "normalize": "imagenet"}
+            self._transform = self._build_transform_from_sidecar(path)
         self._model.eval()
-        self._transform = self._build_transform_from_sidecar(path)
+        size = self.config["input_size"]
+        with torch.inference_mode():
+            output = self._model(torch.zeros(1, 3, size, size, device=self.device))
+        if tuple(output.shape) != (1, 2):
+            raise ValueError("Checkpoint incompatible con entrada/configuración y dos clases")
         print(f"[AppleClassifier] Modelo cargado desde {path}")
 
     def _build_transform_from_sidecar(self, model_path: str):
@@ -73,7 +92,7 @@ class AppleClassifier:
 
         sidecar = Path(model_path).with_name(Path(model_path).stem + "_config.json")
         if sidecar.exists():
-            cfg = json.loads(sidecar.read_text())
+            cfg = json.loads(sidecar.read_text(encoding="utf-8"))
             print(f"[AppleClassifier] Config desde {sidecar.name}: "
                   f"arch={cfg.get('arch')} color={cfg.get('color')} "
                   f"input={cfg.get('input_size')}x{cfg.get('input_size')}")

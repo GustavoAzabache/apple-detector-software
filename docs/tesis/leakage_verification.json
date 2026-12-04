@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "binary_and_rgb_recomputed_files": 7451,
+  "original_integrity_before_and_after": true,
+  "audit_dataset_sha256": "1747885f762b9c1e4f0af81f6a69cc71e5cd325b56976b33f16cab800f8ed66d",
+  "overlaps_all_assigned_files": {
+    "id_grupo": {
+      "train/val": [],
+      "train/test": [],
+      "val/test": []
+    },
+    "sha256": {
+      "train/val": [],
+      "train/test": [],
+      "val/test": []
+    },
+    "sha256_rgb": {
+      "train/val": [],
+      "train/test": [],
+      "val/test": []
+    }
+  },
+  "no_shared_groups": true,
+  "no_shared_binary_hashes": true,
+  "no_shared_rgb_hashes": true,
+  "audited_perceptual_pairs_reviewed": 2351,
+  "audited_geometric_pairs_reviewed": 258,
+  "audited_perceptual_cross_partition_candidates": 0,
+  "fresh_visual_scan": {
+    "unique_contents": 2691,
+    "phash64_max": 6,
+    "dhash64_max": 10,
+    "orientations": [
+      "identity",
+      "horizontal",
+      "vertical",
+      "180"
+    ],
+    "search": "exhaustive_within_thresholds_BK_tree_no_truncation"
+  },
+  "residual_visual_candidates": [],
+  "human_exhaustive_review": false,
+  "physical_fruit_independence_certified": false,
+  "complete_leakage_elimination_claimed": false,
+  "limitations": [
+    "Physical fruit and capture-session identity unknown",
+    "Thresholded perceptual hashes cannot exclude every visual relationship",
+    "Conservative exclusions induce selection bias; original license unresolved"
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "protocol": "conservative_source_image_v1",
+  "split_seed": 42,
+  "training_seed_independent": true,
+  "target_ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "counts": {
+    "train": {
+      "fresh": {
+        "source_files": 983,
+        "active_images": 666,
+        "groups": 74,
+        "active_groups": 74,
+        "unique_rgb": 666,
+        "redundant_rgb_copies": 317
+      },
+      "rotten": {
+        "source_files": 1815,
+        "active_images": 1215,
+        "groups": 135,
+        "active_groups": 135,
+        "unique_rgb": 1215,
+        "redundant_rgb_copies": 600
+      }
+    },
+    "val": {
+      "fresh": {
+        "source_files": 180,
+        "active_images": 144,
+        "groups": 16,
+        "active_groups": 16,
+        "unique_rgb": 144,
+        "redundant_rgb_copies": 36
+      },
+      "rotten": {
+        "source_files": 374,
+        "active_images": 261,
+        "groups": 29,
+        "active_groups": 29,
+        "unique_rgb": 261,
+        "redundant_rgb_copies": 113
+      }
+    },
+    "test": {
+      "fresh": {
+        "source_files": 229,
+        "active_images": 144,
+        "groups": 16,
+        "active_groups": 16,
+        "unique_rgb": 144,
+        "redundant_rgb_copies": 85
+      },
+      "rotten": {
+        "source_files": 380,
+        "active_images": 261,
+        "groups": 29,
+        "active_groups": 29,
+        "unique_rgb": 261,
+        "redundant_rgb_copies": 119
+      }
+    },
+    "excluded": {
+      "fresh": {
+        "source_files": 1823,
+        "active_images": 0,
+        "groups": 126,
+        "active_groups": 0,
+        "unique_rgb": 1134,
+        "redundant_rgb_copies": 689
+      },
+      "rotten": {
+        "source_files": 1667,
+        "active_images": 0,
+        "groups": 134,
+        "active_groups": 0,
+        "unique_rgb": 1206,
+        "redundant_rgb_copies": 461
+      }
+    }
+  },
+  "original_files": 7451,
+  "original_groups": 559,
+  "excluded_groups": 260,
+  "quarantined_files": 3490,
+  "active_images": 2691,
+  "active_groups": 299,
+  "redundant_rgb_copies_total": 2420,
+  "inactive_duplicates_in_assigned_groups": 1270,
+  "actual_ratios": {
+    "train": 0.6989966555183946,
+    "val": 0.1505016722408027,
+    "test": 0.1505016722408027
+  },
+  "retained_unique_contents_per_group": {
+    "9": 299
+  },
+  "manifest_sha256": "bbb4b25e3a2994d65e4fb306fb9954566cf705e3e23aa73df8231c4f718ac800",
+  "dataset_manifest_sha256": "1747885f762b9c1e4f0af81f6a69cc71e5cd325b56976b33f16cab800f8ed66d",
+  "input_sha256": {
+    "docs/tesis/06_auditoria_dataset.md": "1b0441c1ec3a88459998ea2676d9ffc171865ea5ac9553d369ba6c8023d572cb",
+    "docs/tesis/dataset_inventory.csv": "977c6251c9558bc08d58727b600a873f5b4175404a532c8a3bf2a78abb0d745f",
+    "docs/tesis/grupos_manzanas.csv": "e0b512f30bf4a555545e1543da7a1158ef43c87a8ec3c99c4760b129da536e51",
+    "docs/tesis/duplicados_exactos.csv": "5f1a6910642964293747166913c7d3757f8bea8cb81d4fcfdb4debbc02de17b9",
+    "docs/tesis/duplicados_perceptuales.csv": "63daa900506bc5b153553159c4e3fdbea8b5bda84695ef3183444d4b2f172330",
+    "docs/tesis/dataset_audit_summary.json": "b031415b1fc8a5debf56f3eaa04c20535eea57748435e31e28163d7aaf248d9a",
+    "docs/tesis/figuras/dataset/registro_geometrico_candidatos.csv": "3903bd79aeed40b26cb11c1bb8c7aa2d2df4a605d8050c68c5e840fa65f4f810"
+  },
+  "script_sha256": "340842459e46c0ed528e55ec0c3172acfaecb1c4395ad08609eb376b6e77e939",
+  "deduplication": "one representative per exact decoded RGB; base, named variant, alias, path",
+  "allocation": "class-stratified groups; local Random(42); largest remainder; sorted IDs"
+}

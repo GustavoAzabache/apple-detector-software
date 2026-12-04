@@ -1,0 +1,38 @@
+# Preserve the exact bytes of reviewed/fingerprinted experimental changes.
+# No mass renormalization is performed. Mixed historical EOL is intentional.
+# Treat CR as part of an existing CRLF terminator; keep normal whitespace checks.
+* whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/.gitattributes -text
+/.gitignore -text
+/README.md -text
+/run-commands.txt -text
+/scripts/** -text
+/docs/tesis/** -text
+/dataset_grouped/** -text
+/src/classification/architectures.py -text
+/src/classification/classifier.py -text
+/src/classification/train.py -text
+/src/classification/evaluate.py -text
+/src/classification/experiment.py -text
+/src/classification/fixed_dataset.py -text
+
+# Unmodified legacy files have canonical LF blobs and CRLF working bytes.
+# Recreate their existing working bytes on every OS, without restaging them.
+/requirements.txt text eol=crlf
+/docs/*.md text eol=crlf
+/docs/*.txt text eol=crlf
+/src/camera/** text eol=crlf
+/src/detection/** text eol=crlf
+/src/main.py text eol=crlf
+/src/pipeline.py text eol=crlf
+/src/inspect_dataset.py text eol=crlf
+/src/classification/__init__.py text eol=crlf
+/src/classification/dataset.py text eol=crlf
+
+# Binary assets are never line-ending converted. New private assets stay ignored.
+*.pt -text
+*.pth -text
+*.zip -text
+*.bundle -text
+*.png -text
+*.pdf -text

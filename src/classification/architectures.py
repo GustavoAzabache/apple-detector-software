@@ -12,6 +12,7 @@ el sidecar <checkpoint>_config.json al cargar el modelo.
 """
 
 import torch.nn as nn
+from torchvision import models
 from torchvision import transforms
 
 ARCH_CONFIG = {
@@ -26,12 +27,16 @@ ARCH_CONFIG = {
         "color": "rgb",
         "pretrained": True,
         "normalize": "imagenet",
+        "eval_resize": 256,
+        "eval_center_crop": True,
     },
     "resnet18": {
         "input_size": 224,
         "color": "rgb",
         "pretrained": True,
         "normalize": "imagenet",
+        "eval_resize": 256,
+        "eval_center_crop": True,
     },
     "efficientnet": {
         "input_size": 224,
@@ -41,12 +46,16 @@ ARCH_CONFIG = {
     },
 }
 
+# Both experiments instantiate the exact same CustomCNN, not an ImageNet RGB branch.
+ARCH_CONFIG["custom_hsv"] = dict(ARCH_CONFIG["custom"])
+ARCH_CONFIG["custom_rgb"] = {**ARCH_CONFIG["custom"], "color": "rgb"}
+
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 
 
 class RGB2HSV:
-    """PIL RGB -> PIL HSV (misma representación del prototipo cv2.COLOR_RGB2HSV)."""
+    """Pillow HSV uint8; H,S,V / 255 via ToTensor (not OpenCV H / 179)."""
 
     def __call__(self, img):
         return img.convert("HSV")
@@ -55,14 +64,14 @@ class RGB2HSV:
 def build_transform(arch_cfg: dict, train: bool = False):
     """Transforms para una arquitectura dada.
 
-    - color "hsv":  Resize(input_size) -> [aumentación] -> HSV -> ToTensor
-      (sin normalización ImageNet: la entrada es el espacio de color HSV)
-    - color "rgb":  pipeline clásico con normalización ImageNet
+    - normalize=None: Resize(input_size) -> [aumentación RGB] -> [HSV] -> ToTensor.
+      CustomCNN RGB/HSV difieren únicamente en la conversión final de color.
+    - normalize="imagenet": pipeline RGB224 para arquitecturas preentrenadas.
     Usado por train.py y por AppleClassifier (vía el sidecar _config.json)
     para garantizar sincronía exacta entre entrenamiento e inferencia.
     """
     size = arch_cfg["input_size"]
-    if arch_cfg["color"] == "hsv":
+    if arch_cfg["normalize"] is None:
         ops = [transforms.Resize((size, size))]
         if train:
             ops += [
@@ -70,7 +79,9 @@ def build_transform(arch_cfg: dict, train: bool = False):
                 transforms.RandomRotation(15),
                 transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2),
             ]
-        ops += [RGB2HSV(), transforms.ToTensor()]
+        if arch_cfg["color"] == "hsv":
+            ops.append(RGB2HSV())
+        ops.append(transforms.ToTensor())
         return transforms.Compose(ops)
 
     if train:
@@ -83,8 +94,9 @@ def build_transform(arch_cfg: dict, train: bool = False):
             transforms.ToTensor(),
             transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
         ])
-    return transforms.Compose([
-        transforms.Resize((size, size)),
+    spatial = ([transforms.Resize(arch_cfg["eval_resize"]), transforms.CenterCrop(size)]
+               if arch_cfg.get("eval_center_crop") else [transforms.Resize((size, size))])
+    return transforms.Compose(spatial + [
         transforms.ToTensor(),
         transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
     ])
@@ -97,7 +109,7 @@ class CustomCNN(nn.Module):
       Conv2D(32,3)+ReLU -> MaxPool -> Conv2D(64,3)+ReLU -> MaxPool ->
       Conv2D(128,3)+ReLU -> MaxPool -> Flatten -> Dense(128,relu) ->
       Dropout(0.5) -> Dense(num_classes)
-    Entrada: 3x128x128 (HSV escalado a [0,1]).
+    Entrada: 3x128x128 (RGB o HSV escalado a [0,1]).
     """
 
     def __init__(self, num_classes: int = 2):
@@ -123,3 +135,35 @@ class CustomCNN(nn.Module):
 
     def forward(self, x):
         return self.classifier(self.features(x))
+
+
+def build_model(arch, num_classes=2, pretrained=True):
+    if arch in ("custom", "custom_hsv", "custom_rgb"):
+        return CustomCNN(num_classes)
+    if arch == "mobilenet":
+        model = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT if pretrained else None)
+        model.classifier[3] = nn.Linear(model.classifier[3].in_features, num_classes)
+    elif arch == "resnet18":
+        model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT if pretrained else None)
+        model.fc = nn.Linear(model.fc.in_features, num_classes)
+    elif arch == "efficientnet":
+        model = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT if pretrained else None)
+        model.classifier[1] = nn.Linear(model.classifier[1].in_features, num_classes)
+    else:
+        raise ValueError(f"Unknown architecture: {arch}")
+    return model
+
+
+def validate_config(config):
+    """Reject incompatible preprocessing rather than guessing from a filename."""
+    arch = config["arch"]
+    if arch not in ARCH_CONFIG:
+        raise ValueError(f"Unknown architecture: {arch}")
+    for key in ("input_size", "color", "normalize"):
+        if config.get(key) != ARCH_CONFIG[arch][key]:
+            raise ValueError(f"Incompatible {key} for {arch}")
+    if config.get("classes") != ["fresh", "rotten"]:
+        raise ValueError("Class order must be fresh=0, rotten=1")
+    if config.get("normalize") == "imagenet":
+        if config.get("mean") != IMAGENET_MEAN or config.get("std") != IMAGENET_STD:
+            raise ValueError("ImageNet normalization mismatch")
