@@ -1,8 +1,16 @@
 0. Entrenar el clasificador:
-   Default = modelo PROPIO desde cero (--arch custom, HSV 128x128).
-   Genera models/apple_classifier.pt + _config.json (sync train/inferencia) + _metrics.json, _report.md, _history.csv, _curves.png, _confusion_matrix.png.
-   Baselines transfer learning: --arch mobilenet|resnet18|efficientnet (ideal con --out models/runs/<nombre>.pt)
-python src/classification/train.py
+   Particiones fijas auditadas. No vuelve a separar por imágenes ni evalúa Test.
+   --run-dir debe ser nuevo: best.pt, best_config.json, history.csv, training_summary.json, curves.png.
+   Comparación CustomCNN: custom_hsv y custom_rgb a 128x128; referencia: mobilenet RGB224 ImageNet.
+   Protocolo completo: docs/tesis/08_protocolo_experimental.md.
+python src/classification/train.py --arch custom_hsv --train-seed 42 --run-dir runs/custom_hsv_s42_v1
+python src/classification/train.py --arch custom_rgb --train-seed 42 --run-dir runs/custom_rgb_s42_v1
+python src/classification/train.py --arch mobilenet --train-seed 42 --run-dir runs/mobilenet_s42_v1
+
+   Evaluación independiente de validación, sin reentrenar:
+python src/classification/evaluate.py --checkpoint runs/custom_hsv_s42_v1/best.pt --split val --output-dir runs/custom_hsv_s42_v1/eval_val
+   Para inferencia con el modelo nuevo, pasar --classifier runs/custom_hsv_s42_v1/best.pt.
+   Los ejemplos siguientes conservan el checkpoint histórico por compatibilidad.
 
 1. Cámara nativa de la laptop:
 python src/main.py --camera webcam --classifier models/apple_classifier.pt

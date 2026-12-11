@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "selected_utc": "2026-12-04T01:45:27.107787+00:00",
+  "selection_before_corrected_test_predictive_access": true,
+  "criterion_established_after_initial_training_before_test": true,
+  "criterion": [
+    "Choose HSV/RGB by mean validation F1 macro across all three seeds",
+    "Choose checkpoint within winning color by validation F1 macro",
+    "Tie: higher validation recall rotten; then smaller numeric training seed"
+  ],
+  "color_mean_validation_f1": {
+    "custom_hsv": 0.9403433300889181,
+    "custom_rgb": 0.9755837493358163
+  },
+  "color_mean_validation_recall_rotten": {
+    "custom_hsv": 0.979565772669221,
+    "custom_rgb": 0.9872286079182631
+  },
+  "color_tie_occurred": false,
+  "original_within_run_epoch_selection": "maximum val_acc; strict improvement; earliest epoch on tie",
+  "deployment_selection_is_distinct_from_epoch_selection": true,
+  "run_id": "E2_S43",
+  "architecture": "CustomCNN",
+  "arch_argument": "custom_rgb",
+  "color": "rgb",
+  "input_shape": [
+    3,
+    128,
+    128
+  ],
+  "training_seed": 43,
+  "valid_attempt": 1,
+  "best_epoch": 13,
+  "checkpoint": "models/runs/tesis_v2/E2_S43/best.pt",
+  "checkpoint_sha256": "5b6c1758846e20c2c197abdc4519fa25650d072f785b8af456b7d281f3f667a0",
+  "configuration": "models/runs/tesis_v2/E2_S43/best_config.json",
+  "configuration_sha256": "116d2c2783bd2fc6bf33cdac64d4cbdbdc7895d6f530aeaaa147e2284c54c9e0",
+  "configuration_payload_sha256": "c411a54452e1dba00584a25ee19d86d8dcaccfa22c99b88671d440ae25f7731d",
+  "validation_accuracy": 0.9975308641975309,
+  "validation_f1_macro": 0.9973018167767037,
+  "validation_recall_rotten": 1.0,
+  "parameters_total": 3304898,
+  "parameters_trainable": 3304898,
+  "manifest": "docs/tesis/split_manifest.csv",
+  "manifest_sha256": "bbb4b25e3a2994d65e4fb306fb9954566cf705e3e23aa73df8231c4f718ac800",
+  "split_seed": 42,
+  "train_counts_for_majority_baseline": {
+    "fresh": 666,
+    "rotten": 1215
+  },
+  "majority_baseline_class": "rotten",
+  "AppleClassifier_compatibility": {
+    "loaded": true,
+    "train_image_functional_check": true,
+    "output_label": "fresh",
+    "note": "functional output only, not a performance metric"
+  },
+  "test_results_used_for_selection": false,
+  "immutable_after_test": true,
+  "selected_model_usage": "external checks and software deployment; never replace based on Test results",
+  "original_nine_registry_sha256": "6248403b3e9884b6bae266e8ba108bd72b40521adc492fd841e436c449a1f699"
+}

@@ -19,3 +19,84 @@ __pycache__/
 # Artefactos de experimentos
 runs/
 *.log
+
+# Datos y evidencias privadas: se conservan en disco, no se redistribuyen.
+dataset_grouped/
+models/runs/
+informe/
+private/
+backups/
+pruebas_externas/
+evidencias_externas/
+fotos_externas/
+videos/
+
+# Pesos/paquetes nuevos. Las entradas ya rastreadas no se retiran del historial.
+*.pt
+*.pth
+*.onnx
+*.zip
+*.bundle
+
+# Documentos personales, fotografías y video; ninguna imagen del banco se publica.
+*.doc
+*.docx
+*.odt
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.webp
+*.tif
+*.tiff
+*.gif
+*.mp4
+*.avi
+*.mov
+
+# Entornos, cachés, temporales y credenciales.
+.env
+.env.*
+*.env
+.credentials/
+credentials*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+tmp/
+temp/
+*.tmp
+*.bak
+
+# El informe de tesis y sus registros completos permanecen como respaldo local.
+# Solo se admite documentación técnica/metadata pública revisada explícitamente.
+/docs/tesis/*
+!/docs/tesis/08_protocolo_experimental.md
+!/docs/tesis/modelo_seleccionado.json
+!/docs/tesis/split_summary.json
+!/docs/tesis/leakage_verification.json
+!/docs/tesis/11B_integracion_github.md
+
+# Solo scripts necesarios para el protocolo público y sus controles seguros.
+# Los generadores del informe completo y el auditor original quedan locales.
+/scripts/*
+!/scripts/create_group_split.py
+!/scripts/grouped_dataset.py
+!/scripts/inspect_architecture.py
+!/scripts/run_thesis_training.py
+!/scripts/run_thesis_training.ps1
+!/scripts/test_thesis_runner.py
+!/scripts/run_resnet18_extension.py
+!/scripts/run_resnet18_extension.ps1
+!/scripts/test_resnet18_extension_runner.py
+!/scripts/test_experimental_protocol.py
+!/scripts/test_group_split.py
+!/scripts/test_final_review.py
